@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>The Values Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;0,800;1,400;1,600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #041C32;
+    --bg-2: #072744;
+    --card: rgba(255,255,255,.06);
+    --card-hover: rgba(255,255,255,.10);
+    --border: rgba(255,255,255,.10);
+    --text: #ffffff;
+    --muted: rgba(255,255,255,.65);
+    --dim: rgba(255,255,255,.45);
+    --teal: #3BA99C;
+    --blue: #4d8bd8;
+    --crimson: #d8466f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: radial-gradient(1200px 800px at 70% 10%, #0a2a4a 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: 'DM Sans', system-ui, sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  body { display: flex; align-items: center; justify-content: center; }
+
+  /* Portrait lock */
+  #rotate {
+    display: none;
+    position: fixed; inset: 0;
+    background: var(--bg);
+    z-index: 9999;
+    align-items: center; justify-content: center;
+    text-align: center; padding: 24px;
+  }
+  #rotate .inner { max-width: 320px; }
+  #rotate .icon {
+    font-size: 40px; margin-bottom: 14px;
+    display: inline-block;
+    animation: spin 2.5s ease-in-out infinite;
+  }
+  @keyframes spin {
+    0%, 40% { transform: rotate(0deg); }
+    60%, 100% { transform: rotate(90deg); }
+  }
+  #rotate h2 { font-family: 'Fraunces', serif; font-weight: 600; font-size: 20px; margin-bottom: 8px; }
+  #rotate p { color: var(--muted); font-size: 14px; line-height: 1.4; }
+  @media (max-width: 900px) and (orientation: portrait) {
+    #rotate { display: flex; }
+  }
+
+  .app {
+    width: 100%;
+    height: 100%;
+    max-width: 1100px;
+    padding: 22px 28px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* Header / progress */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+    min-height: 22px;
+  }
+  .crumb {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--muted); font-weight: 500;
+  }
+  .progress { display: flex; gap: 5px; }
+  .dot {
+    width: 18px; height: 3px; border-radius: 2px;
+    background: rgba(255,255,255,.12);
+    transition: background .4s ease, width .3s ease;
+  }
+  .dot.done { background: var(--teal); }
+  .dot.active { background: rgba(255,255,255,.65); width: 28px; }
+
+  /* Screens */
+  .screen {
+    flex: 1;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    animation: fadeUp .55s ease both;
+    min-height: 0;
+  }
+  .screen.active { display: flex; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Title */
+  .title-screen { text-align: center; align-items: center; }
+  .title-screen h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: clamp(38px, 6vw, 56px);
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    margin-bottom: 14px;
+  }
+  .title-screen .sub {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: clamp(15px, 1.8vw, 18px);
+    color: var(--muted);
+    max-width: 480px;
+    margin-bottom: 22px;
+    line-height: 1.45;
+  }
+  .title-screen .meta {
+    font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--dim); margin-bottom: 26px;
+  }
+  .btn {
+    appearance: none; border: none; cursor: pointer;
+    background: var(--teal);
+    color: #041C32;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 14px 28px;
+    border-radius: 999px;
+    transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(59,169,156,.25); }
+  .btn:active { transform: translateY(0); }
+  .btn.ghost {
+    background: transparent; color: var(--text);
+    border: 1px solid rgba(255,255,255,.25);
+  }
+  .btn.ghost:hover { background: rgba(255,255,255,.06); box-shadow: none; }
+
+  /* Dilemma — landscape phone friendly two-column */
+  .dilemma {
+    display: grid;
+    grid-template-columns: 0.95fr 1.05fr;
+    gap: 30px;
+    align-items: center;
+    height: 100%;
+  }
+  .dilemma .setup {
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .label {
+    font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--teal); font-weight: 700; margin-bottom: 10px;
+  }
+  .setup .scenario-name {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 12px;
+    letter-spacing: 0.02em;
+  }
+  .setup h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: clamp(19px, 2.2vw, 24px);
+    line-height: 1.32;
+    letter-spacing: -0.005em;
+    margin-bottom: 14px;
+  }
+  .setup .stakes {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: clamp(13px, 1.5vw, 15px);
+    color: var(--teal);
+    line-height: 1.4;
+    padding-left: 12px;
+    border-left: 2px solid rgba(59,169,156,.5);
+  }
+
+  .options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .opt {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    transition: transform .18s ease, background .18s ease, border-color .18s ease, opacity .25s ease;
+    display: flex; flex-direction: column; gap: 6px;
+    min-height: 96px;
+    animation: fadeUp .5s ease both;
+  }
+  .opt:hover { background: var(--card-hover); transform: translateY(-2px); }
+  .opt .opt-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--teal);
+  }
+  .opt .opt-text {
+    font-size: 13.5px; line-height: 1.4; font-weight: 400;
+  }
+  .opt.selected {
+    border-color: var(--teal);
+    background: rgba(59,169,156,.12);
+    animation: pulse .45s ease;
+  }
+  .opt.dim { opacity: 0.28; }
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+    100% { transform: scale(1); }
+  }
+
+  /* Reveal overlay */
+  .reveal {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(4,28,50,.92) 0%, rgba(4,28,50,.99) 50%);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 5;
+    padding: 24px 32px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    animation: slideUp .5s cubic-bezier(.2,.7,.2,1) both;
+  }
+  .reveal.active { display: flex; }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .reveal .leaned {
+    font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 12px;
+  }
+  .tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 18px; }
+  .tag {
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #fff;
+    animation: tagPop .4s ease both;
+  }
+  @keyframes tagPop {
+    from { opacity: 0; transform: translateY(6px) scale(.95); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .tag.blue    { background: rgba(77,139,216,.85); border: 1px solid rgba(150,190,255,.4); }
+  .tag.crimson { background: rgba(216,70,111,.85); border: 1px solid rgba(255,160,185,.4); }
+  .tag.teal    { background: rgba(59,169,156,.85); border: 1px solid rgba(150,230,220,.4); color: #041C32; }
+  .reveal .reflection {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: clamp(15px, 1.95vw, 19px);
+    line-height: 1.45;
+    color: #fff;
+    max-width: 640px;
+    margin-bottom: 14px;
+  }
+  .reveal .ripple {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.45;
+    max-width: 560px;
+    margin-bottom: 22px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,.12);
+  }
+  .reveal .ripple b {
+    color: var(--teal);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-size: 10px;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  /* Intermission */
+  .intermission { text-align: center; align-items: center; }
+  .intermission h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: clamp(24px, 3vw, 30px);
+    margin-bottom: 14px;
+    letter-spacing: -0.01em;
+  }
+  .intermission p {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    color: var(--muted);
+    font-size: clamp(14px, 1.7vw, 17px);
+    max-width: 520px;
+    line-height: 1.5;
+    margin-bottom: 26px;
+  }
+
+  /* Final — two-column, balanced */
+  #screen-final { padding: 0; }
+  .final {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 36px;
+    align-items: center;
+    height: 100%;
+    width: 100%;
+  }
+  .final-left, .final-right {
+    display: flex; flex-direction: column;
+    min-width: 0;
+  }
+  .final-left { gap: 16px; }
+  .final-right { gap: 16px; }
+
+  .final .eyebrow {
+    font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--teal); font-weight: 700;
+  }
+  .final h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: clamp(22px, 2.8vw, 30px);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #fff;
+  }
+  .final h2 .accent {
+    font-weight: 800;
+    font-style: italic;
+  }
+  .final h2 .accent.blue    { color: var(--blue); }
+  .final h2 .accent.crimson { color: var(--crimson); }
+  .final h2 .accent.teal    { color: var(--teal); }
+
+  .final .lede {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    color: var(--muted);
+    font-size: clamp(13px, 1.5vw, 15px);
+    line-height: 1.45;
+    max-width: 440px;
+  }
+
+  /* Single stacked bar */
+  .stack-bar {
+    display: flex;
+    width: 100%;
+    height: 14px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255,255,255,.06);
+    border: 1px solid var(--border);
+  }
+  .stack-bar .seg {
+    height: 100%;
+    transition: width 1.1s cubic-bezier(.2,.7,.2,1);
+    width: 0;
+  }
+  .stack-bar .seg.blue    { background: var(--blue); }
+  .stack-bar .seg.crimson { background: var(--crimson); }
+  .stack-bar .seg.teal    { background: var(--teal); }
+
+  .stack-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 22px;
+    margin-top: -4px;
+  }
+  .stack-legend .item {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .stack-legend .item b {
+    color: #fff; font-weight: 700; margin-left: 4px;
+  }
+  .stack-legend .swatch {
+    width: 8px; height: 8px; border-radius: 2px;
+  }
+  .stack-legend .swatch.blue    { background: var(--blue); }
+  .stack-legend .swatch.crimson { background: var(--crimson); }
+  .stack-legend .swatch.teal    { background: var(--teal); }
+
+  /* Top values */
+  .top-values .tv-label {
+    font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; margin-bottom: 10px;
+  }
+  .tv-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,.12);
+    animation: tagPop .5s ease both;
+    white-space: nowrap;
+  }
+  .chip .c {
+    font-size: 10px; opacity: 0.7; margin-left: 6px; font-weight: 500;
+  }
+  .chip.blue    { background: rgba(77,139,216,.18);  color: #b8d2f7; border-color: rgba(77,139,216,.45); }
+  .chip.crimson { background: rgba(216,70,111,.18); color: #f7b8cc; border-color: rgba(216,70,111,.45); }
+  .chip.teal    { background: rgba(59,169,156,.18); color: #b8e8e0; border-color: rgba(59,169,156,.45); }
+
+  /* Right column: edge card + question + cta */
+  .edge-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--teal);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .edge-card .edge-label {
+    font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--teal); font-weight: 700; margin-bottom: 8px;
+  }
+  .edge-card p {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: #fff;
+  }
+  .edge-card p b { font-weight: 700; }
+
+  .final .closing {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .final .question {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    color: #fff;
+    font-size: clamp(15px, 1.8vw, 18px);
+    line-height: 1.4;
+    padding: 12px 0;
+    border-top: 1px solid rgba(255,255,255,.10);
+  }
+  .final .actions { display: flex; gap: 10px; }
+
+  .tap-hint {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 6px;
+    animation: blink 1.8s ease-in-out infinite;
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 0.9; }
+  }
+
+  /* Tight landscape phone heights */
+  @media (max-height: 460px) {
+    .app { padding: 12px 20px; }
+    header { margin-bottom: 8px; }
+    .dilemma { gap: 22px; }
+    .opt { min-height: 82px; padding: 10px 12px; }
+    .opt .opt-text { font-size: 12.5px; }
+    .setup h2 { font-size: 18px; margin-bottom: 10px; }
+    .setup .stakes { font-size: 12.5px; }
+    .reveal { padding: 16px 24px; }
+    .reveal .reflection { font-size: 15px; margin-bottom: 10px; }
+    .reveal .ripple { font-size: 12px; margin-bottom: 14px; padding-top: 10px; }
+    .tags { margin-bottom: 12px; }
+    .title-screen h1 { font-size: 36px; }
+    .clusters { gap: 8px; }
+    .cluster-card { padding: 10px 12px; }
+    .cluster-card .cl-title { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+  <div id="rotate">
+    <div class="inner">
+      <div class="icon">📱</div>
+      <h2>Rotate your device</h2>
+      <p>The Values Lab works best in landscape.</p>
+    </div>
+  </div>
+
+  <div class="app" id="app">
+    <header>
+      <div class="crumb" id="crumb">The Values Lab</div>
+      <div class="progress" id="progress"></div>
+    </header>
+
+    <!-- Title -->
+    <section class="screen title-screen active" id="screen-title">
+      <h1>The Values Lab</h1>
+      <p class="sub">Seven dilemmas. No right answers.<br/>Just you and your values, under pressure.</p>
+      <div class="meta">8–10 minutes · Be honest</div>
+      <button class="btn" id="begin">Begin</button>
+    </section>
+
+    <!-- Dilemma -->
+    <section class="screen" id="screen-dilemma">
+      <div class="dilemma">
+        <div class="setup">
+          <div class="label" id="d-label">Dilemma 1 of 7</div>
+          <div class="scenario-name" id="d-name"></div>
+          <h2 id="d-text"></h2>
+          <div class="stakes" id="d-stakes"></div>
+        </div>
+        <div class="options" id="d-options"></div>
+      </div>
+
+      <div class="reveal" id="reveal">
+        <div class="leaned">Your choice leaned on</div>
+        <div class="tags" id="r-tags"></div>
+        <div class="reflection" id="r-reflection"></div>
+        <div class="ripple" id="r-ripple"></div>
+        <button class="btn" id="r-continue">Continue</button>
+      </div>
+    </section>
+
+    <!-- Intermission -->
+    <section class="screen intermission" id="screen-intermission">
+      <h2>Take a breath.</h2>
+      <p>Three more. Notice if you've been choosing the same way each time — or if the room is shifting.</p>
+      <button class="btn" id="resume">Keep going</button>
+    </section>
+
+    <!-- Final -->
+    <section class="screen" id="screen-final">
+      <div class="final">
+        <div class="final-left">
+          <div class="eyebrow">Your Values in Action</div>
+          <h2 id="final-headline"></h2>
+          <p class="lede" id="final-lede"></p>
+
+          <div class="stack-bar" id="stack-bar">
+            <div class="seg blue"></div>
+            <div class="seg crimson"></div>
+            <div class="seg teal"></div>
+          </div>
+          <div class="stack-legend" id="stack-legend"></div>
+
+          <div class="top-values">
+            <div class="tv-label">Most reached for</div>
+            <div class="tv-chips" id="tv-chips"></div>
+          </div>
+        </div>
+
+        <div class="final-right">
+          <div class="edge-card">
+            <div class="edge-label">Growth edge</div>
+            <p id="edge"></p>
+          </div>
+          <p class="closing">There are no right answers here. UWC doesn't expect you to get these perfect — it expects you to keep asking.</p>
+          <p class="question">Which choice would you make differently if you faced it again tomorrow?</p>
+          <div class="actions">
+            <button class="btn ghost" id="restart">Try again</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<script>
+  // Cluster colour mapping
+  const VALUE_CLUSTER = {
+    "Intercultural understanding": "blue",
+    "Mutual respect": "blue",
+    "Celebration of difference": "blue",
+    "Internationalism": "blue",
+    "Personal responsibility": "crimson",
+    "Mutual responsibility": "crimson",
+    "Integrity": "crimson",
+    "Action": "crimson",
+    "Action & personal example": "crimson",
+    "Compassion": "teal",
+    "Compassion & service": "teal",
+    "Personal challenge": "teal",
+    "Idealism": "teal",
+  };
+
+  const CLUSTERS = {
+    blue:    { title: "Understanding others",     subtitle: "You reach across difference." },
+    crimson: { title: "Standing for something",   subtitle: "You hold a line and own the cost." },
+    teal:    { title: "Reaching beyond yourself", subtitle: "You move toward what's harder and more whole." },
+  };
+
+  const DILEMMAS = [
+    {
+      name: "The Roommate",
+      text: "Your roommate confides they're struggling with homesickness and depression. They beg you not to tell anyone — they're afraid of being seen as weak. You're worried about them.",
+      stakes: "If you tell, you might lose their trust. If you don't, you carry this alone.",
+      options: [
+        { label: "Protect trust",     text: "Keep their confidence. Check in every day yourself.",          values: ["Mutual respect", "Compassion"],
+          reflection: "You prioritised the trust between you — but carrying someone else's pain alone is heavy.",
+          ripple: "Often: the relationship deepens. Sometimes: you become the only safety net, and that's a lot for anyone." },
+        { label: "Act on concern",    text: "Tell a trusted adult without telling your roommate first.",     values: ["Personal responsibility", "Action"],
+          reflection: "You prioritised safety over the relationship — sometimes the hardest call is the right one.",
+          ripple: "Often: they get real help. Sometimes: they feel betrayed before they feel grateful." },
+        { label: "Honest compassion", text: "Tell them you care too much to stay quiet. Go together.",       values: ["Compassion", "Personal challenge", "Integrity"],
+          reflection: "You chose honesty and shared action — the most challenging option, but also the most connected.",
+          ripple: "Often: they push back at first, then come with you. It takes courage to say it out loud." },
+        { label: "Patient support",   text: "Encourage them to talk to someone, but respect their timeline.", values: ["Mutual respect", "Idealism"],
+          reflection: "You balanced respect with care — patience can be powerful, but it also means waiting.",
+          ripple: "Often: they get there in their own time. Sometimes: 'their time' arrives too late." },
+      ]
+    },
+    {
+      name: "The Project",
+      text: "Your group is presenting on climate action. One member hasn't contributed — the presentation is tomorrow. They apologise and say they've been overwhelmed with personal issues.",
+      stakes: "The grade matters. So does what kind of teammate you become tonight.",
+      options: [
+        { label: "Get it done",   text: "Do their part yourself. The project matters.",            values: ["Personal challenge", "Action"],
+          reflection: "You took the weight yourself — high standards, but at what cost to you and to fairness?",
+          ripple: "Often: the project lands. Sometimes: a pattern starts where you absorb what others drop." },
+        { label: "Seek fairness", text: "Tell the teacher. It's not fair to the group.",           values: ["Integrity", "Personal responsibility"],
+          reflection: "You chose accountability — fair, but it could change your relationship with that person.",
+          ripple: "Often: the group dynamic resets. Sometimes: it's the right call that nobody thanks you for." },
+        { label: "Adapt together",text: "Give them a smaller role they can manage tonight.",       values: ["Mutual respect", "Compassion"],
+          reflection: "You adapted — finding a middle path that keeps everyone in the picture.",
+          ripple: "Often: they show up for the smaller thing. The middle path is underrated." },
+        { label: "Own the truth", text: "Present without their section and explain honestly.",     values: ["Integrity", "Action"],
+          reflection: "You chose transparency — honest, but it takes courage to show an incomplete picture publicly.",
+          ripple: "Often: people respect it. Sometimes: the missing person is humiliated in front of the class." },
+      ]
+    },
+    {
+      name: "The Debate",
+      text: "In a class discussion about a global conflict, a student from one of the countries involved says something you believe is factually wrong and one-sided. The room goes quiet.",
+      stakes: "Their voice carries lived experience. Yours carries what you've read. Both matter — and both can mislead.",
+      options: [
+        { label: "Respect experience", text: "Stay quiet. It's not your place — it's their lived experience.", values: ["Intercultural understanding", "Mutual respect"],
+          reflection: "You chose to listen — but silence can also be read as agreement.",
+          ripple: "Often: trust is preserved. Sometimes: the misinformation sets the tone for the whole room." },
+        { label: "Speak up",           text: "Challenge them respectfully with what you know.",                  values: ["Integrity", "Personal challenge"],
+          reflection: "You chose to engage directly — respectful challenge is one of UWC's hardest skills.",
+          ripple: "Often: the conversation gets more honest. Sometimes: it gets sharper before it gets better." },
+        { label: "Stay curious",       text: "Ask questions rather than stating your position.",                 values: ["Intercultural understanding", "Celebration of difference"],
+          reflection: "You chose curiosity over certainty — questions can open doors that statements close.",
+          ripple: "Often: they think out loud and rework it themselves. Curiosity is slower, and usually deeper." },
+        { label: "Choose the moment", text: "Talk to them privately afterwards instead.",                        values: ["Mutual respect", "Compassion"],
+          reflection: "You chose discretion — sometimes the private conversation is where real understanding happens.",
+          ripple: "Often: a real conversation follows. Sometimes: the public moment passes, and so does the chance." },
+      ]
+    },
+    {
+      name: "The Shortcut",
+      text: "You discover that a popular tradition at your UWC school involves sneaking out after curfew. Everyone does it — it's considered a rite of passage. A second year asks if you're coming.",
+      stakes: "This is how you'll be known here. Choose carefully.",
+      options: [
+        { label: "Join in",           text: "Go. It's harmless and it's how you bond.",                              values: ["Mutual respect", "Celebration of difference"],
+          reflection: "You chose belonging — community matters, but whose rules are you following?",
+          ripple: "Often: you're in. Sometimes: 'everyone does it' is the most expensive sentence in any community." },
+        { label: "Quiet integrity",   text: "Don't go, and don't say anything about it.",                            values: ["Personal responsibility"],
+          reflection: "You held your ground quietly — integrity doesn't always need an audience.",
+          ripple: "Often: nobody notices. That's the point — and also the cost." },
+        { label: "Stand your ground", text: "Don't go, and explain to the second year why.",                          values: ["Integrity", "Personal challenge", "Action"],
+          reflection: "You stood for something and said it out loud — that takes more courage than it sounds.",
+          ripple: "Often: they roll their eyes. Sometimes: one of them remembers what you said for years." },
+        { label: "Change the system", text: "Raise it with student council as something to discuss openly.",          values: ["Idealism", "Action", "Mutual responsibility"],
+          reflection: "You went beyond your own choice to change the culture — that's systems thinking.",
+          ripple: "Often: the conversation is awkward and important. Sometimes: it actually changes the tradition." },
+      ]
+    },
+    {
+      name: "The Scholarship",
+      text: "You and a close friend are both applying for the same scholarship — only one student from your school will be nominated. They ask you to read their draft essay. It's good, but weaker in places where yours is strong. They don't know that.",
+      stakes: "Your honesty might cost you the nomination. Your silence might cost you something else.",
+      options: [
+        { label: "Help fully",          text: "Give honest, detailed feedback. Help them make it as strong as it can be.", values: ["Integrity", "Compassion"],
+          reflection: "You chose your friendship over your odds — that costs something, and you knew it.",
+          ripple: "Often: you sleep well either way. Sometimes: one of you wins the scholarship; both of you keep the friendship." },
+        { label: "Vague encouragement", text: "Read it. Say it's great. Don't go deeper.",                                  values: ["Mutual respect", "Personal responsibility"],
+          reflection: "You stayed neutral — but neutrality has its own quiet cost.",
+          ripple: "Often: nothing visible changes. Sometimes: you know what you didn't say, even if they don't." },
+        { label: "Name the conflict",   text: "Tell them you don't think you should read it, given you're competing.",       values: ["Integrity", "Personal challenge"],
+          reflection: "You named the conflict out loud — uncomfortable, but clean.",
+          ripple: "Often: they respect it. Sometimes: it's the more grown-up move in the room." },
+        { label: "Hold back",           text: "Read it and give feedback, but keep your best ideas for yourself.",            values: ["Personal responsibility"],
+          reflection: "You looked after yourself — fair, but it might sit with you longer than the result.",
+          ripple: "Often: you get the edge. Sometimes: the edge wasn't the thing you actually wanted." },
+      ]
+    },
+    {
+      name: "The Visit",
+      text: "Your family is visiting for the first time in a year — only two days. The second day clashes with a community service commitment you signed up to lead. The team is counting on you.",
+      stakes: "Two kinds of love. Two kinds of responsibility. Only one of you, today.",
+      options: [
+        { label: "Choose family",    text: "Skip the commitment. Family this rare comes first.",                  values: ["Compassion", "Mutual respect"],
+          reflection: "You chose the people who made you — but commitments are how trust is built here.",
+          ripple: "Often: your family beams. Sometimes: the team learns they can't count on you when it's tight." },
+        { label: "Keep your word",   text: "Go to the commitment. You signed up for a reason.",                    values: ["Personal responsibility", "Integrity"],
+          reflection: "You kept your word — but love doesn't always wait.",
+          ripple: "Often: your team holds. Sometimes: your family flies home not quite understanding." },
+        { label: "Hand it off well", text: "Ask a teammate to lead in your place, and brief them properly.",       values: ["Mutual responsibility", "Action"],
+          reflection: "You found a way to honour both — most of the time, that's possible if you ask early.",
+          ripple: "Often: it works. Sometimes: it builds the teammate up more than your presence would have." },
+        { label: "Bring them in",    text: "Bring your family to the commitment with you.",                        values: ["Idealism", "Celebration of difference"],
+          reflection: "You blurred the line between two worlds — sometimes that opens something up, sometimes it embarrasses both sides.",
+          ripple: "Often: your family sees who you've become here. The risk is real — so is the reward." },
+      ]
+    },
+    {
+      name: "The Post",
+      text: "A classmate posts something online about a recent campus incident. You were there. Their version isn't quite right — and it's getting shared. People are taking sides based on it.",
+      stakes: "Silence is loud here. So is speaking. Pick the kind of loud you can live with.",
+      options: [
+        { label: "Go on record",    text: "Comment publicly with what you actually saw.",                         values: ["Integrity", "Action"],
+          reflection: "You went on record — accuracy matters, but so does the way you're now seen.",
+          ripple: "Often: someone thanks you in DMs. Publicly, it can get rough." },
+        { label: "Go to the source",text: "Message them privately and ask them to update the post.",              values: ["Mutual respect", "Integrity"],
+          reflection: "You went to the source — slower, but it preserves the relationship.",
+          ripple: "Often: they edit it, or they don't. Either way, you tried the door before knocking it down." },
+        { label: "Step out",        text: "Stay out of it. Online drama isn't where nuance lives.",                values: ["Personal responsibility"],
+          reflection: "You opted out — but silence in the loudest spaces can also be a choice.",
+          ripple: "Often: the cycle moves on. Sometimes: the version that wins is the one nobody corrected." },
+        { label: "Add your voice",  text: "Write your own post with what you saw — without naming them.",         values: ["Personal challenge", "Idealism"],
+          reflection: "You added your voice without attacking — harder than it sounds, and not always heard.",
+          ripple: "Often: a quieter, truer version finds its readers. The work is in the restraint." },
+      ]
+    },
+  ];
+
+  // State
+  let idx = 0;
+  let tally = {};
+  let history = [];
+  const INTERMISSION_AFTER = 3; // after dilemma index 3 (the 4th one)
+
+  // Progress dots
+  const progressEl = document.getElementById('progress');
+  DILEMMAS.forEach(() => {
+    const d = document.createElement('div');
+    d.className = 'dot';
+    progressEl.appendChild(d);
+  });
+
+  function updateProgress() {
+    [...progressEl.children].forEach((dot, i) => {
+      dot.classList.remove('done', 'active');
+      if (i < idx) dot.classList.add('done');
+      else if (i === idx) dot.classList.add('active');
+    });
+  }
+
+  function show(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+  }
+
+  function renderDilemma() {
+    const d = DILEMMAS[idx];
+    document.getElementById('d-label').textContent = `Dilemma ${idx + 1} of ${DILEMMAS.length}`;
+    document.getElementById('d-name').textContent = `— ${d.name} —`;
+    document.getElementById('d-text').textContent = d.text;
+    document.getElementById('d-stakes').textContent = d.stakes;
+    document.getElementById('crumb').textContent = d.name;
+
+    const optsEl = document.getElementById('d-options');
+    optsEl.innerHTML = '';
+    d.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.style.animationDelay = `${0.1 + i * 0.08}s`;
+      btn.innerHTML = `
+        <div class="opt-label">${opt.label}</div>
+        <div class="opt-text">${opt.text}</div>
+      `;
+      btn.addEventListener('click', () => selectOption(i, btn));
+      optsEl.appendChild(btn);
+    });
+
+    document.getElementById('reveal').classList.remove('active');
+    updateProgress();
+    show('screen-dilemma');
+  }
+
+  function selectOption(optIdx, btn) {
+    const opts = document.querySelectorAll('#d-options .opt');
+    opts.forEach(o => { o.classList.add('dim'); o.style.pointerEvents = 'none'; });
+    btn.classList.remove('dim');
+    btn.classList.add('selected');
+
+    const opt = DILEMMAS[idx].options[optIdx];
+    opt.values.forEach(v => { tally[v] = (tally[v] || 0) + 1; });
+    history.push({ dilemma: DILEMMAS[idx].name, label: opt.label });
+
+    setTimeout(() => showReveal(opt), 520);
+  }
+
+  function showReveal(opt) {
+    const tagsEl = document.getElementById('r-tags');
+    tagsEl.innerHTML = '';
+    opt.values.forEach((v, i) => {
+      const t = document.createElement('span');
+      t.className = `tag ${VALUE_CLUSTER[v] || 'teal'}`;
+      t.textContent = v;
+      t.style.animationDelay = `${i * 0.1}s`;
+      tagsEl.appendChild(t);
+    });
+    document.getElementById('r-reflection').textContent = opt.reflection;
+    document.getElementById('r-ripple').innerHTML = `<b>What tends to happen</b>${opt.ripple}`;
+    document.getElementById('reveal').classList.add('active');
+  }
+
+  document.getElementById('r-continue').addEventListener('click', () => {
+    if (idx === INTERMISSION_AFTER) {
+      idx++;
+      updateProgress();
+      document.getElementById('crumb').textContent = 'Halfway through';
+      show('screen-intermission');
+      return;
+    }
+    idx++;
+    if (idx >= DILEMMAS.length) {
+      renderFinal();
+    } else {
+      renderDilemma();
+    }
+  });
+
+  document.getElementById('resume').addEventListener('click', () => {
+    renderDilemma();
+  });
+
+  function clusterTotals() {
+    const totals = { blue: 0, crimson: 0, teal: 0 };
+    Object.entries(tally).forEach(([v, c]) => {
+      const cl = VALUE_CLUSTER[v];
+      if (cl) totals[cl] += c;
+    });
+    return totals;
+  }
+
+  function renderFinal() {
+    document.getElementById('crumb').textContent = 'Your Values in Action';
+    [...progressEl.children].forEach(d => { d.classList.remove('active'); d.classList.add('done'); });
+
+    const entries = Object.entries(tally).sort((a, b) => b[1] - a[1]);
+    const top = entries.slice(0, 4);
+
+    // Cluster totals + percentages
+    const totals = clusterTotals();
+    const totalSum = totals.blue + totals.crimson + totals.teal || 1;
+    const pct = {
+      blue:    Math.round((totals.blue / totalSum) * 100),
+      crimson: Math.round((totals.crimson / totalSum) * 100),
+      teal:    Math.round((totals.teal / totalSum) * 100),
+    };
+
+    // Dominant cluster → headline
+    const sortedClusters = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+    const top1 = sortedClusters[0];
+    const top2 = sortedClusters[1];
+    const headlineEl = document.getElementById('final-headline');
+    const ledeEl = document.getElementById('final-lede');
+    if (top1[1] === top2[1] && top1[1] > 0) {
+      headlineEl.innerHTML = `You moved between <span class="accent ${top1[0]}">${CLUSTERS[top1[0]].title.toLowerCase()}</span> and <span class="accent ${top2[0]}">${CLUSTERS[top2[0]].title.toLowerCase()}</span>.`;
+      ledeEl.textContent = "Two instincts, held in tension. That's not indecision — that's range.";
+    } else {
+      headlineEl.innerHTML = `You led with <span class="accent ${top1[0]}">${CLUSTERS[top1[0]].title.toLowerCase()}</span>.`;
+      ledeEl.textContent = CLUSTERS[top1[0]].subtitle + " Across seven choices, here's the shape of your instincts.";
+    }
+
+    // Stacked bar — animate widths
+    const bar = document.getElementById('stack-bar');
+    const segs = bar.querySelectorAll('.seg');
+    requestAnimationFrame(() => {
+      segs[0].style.width = pct.blue + '%';
+      segs[1].style.width = pct.crimson + '%';
+      segs[2].style.width = pct.teal + '%';
+    });
+
+    // Legend
+    const legendEl = document.getElementById('stack-legend');
+    legendEl.innerHTML = '';
+    ['crimson', 'teal', 'blue'].sort((a, b) => pct[b] - pct[a]).forEach(cl => {
+      const item = document.createElement('div');
+      item.className = 'item';
+      item.innerHTML = `<span class="swatch ${cl}"></span>${CLUSTERS[cl].title}<b>${pct[cl]}%</b>`;
+      legendEl.appendChild(item);
+    });
+
+    // Top value chips
+    const chipsEl = document.getElementById('tv-chips');
+    chipsEl.innerHTML = '';
+    top.forEach(([name, count], i) => {
+      const cluster = VALUE_CLUSTER[name] || 'teal';
+      const c = document.createElement('span');
+      c.className = `chip ${cluster}`;
+      c.style.animationDelay = `${0.1 + i * 0.08}s`;
+      c.innerHTML = `${name}<span class="c">×${count}</span>`;
+      chipsEl.appendChild(c);
+    });
+
+    // Growth edge — lowest cluster
+    const lowest = [...sortedClusters].reverse()[0];
+    const lowestName = CLUSTERS[lowest[0]].title.toLowerCase();
+    const edgeEl = document.getElementById('edge');
+    if (lowest[1] === 0) {
+      edgeEl.innerHTML = `Across seven choices, you didn't reach for <b>${lowestName}</b> once. That's worth sitting with — not as a failure, but as a question.`;
+    } else {
+      edgeEl.innerHTML = `You leaned least on <b>${lowestName}</b>. The values you don't reach for first are usually the ones worth practicing.`;
+    }
+
+    show('screen-final');
+  }
+
+  document.getElementById('begin').addEventListener('click', () => {
+    idx = 0; tally = {}; history = [];
+    renderDilemma();
+  });
+
+  document.getElementById('restart').addEventListener('click', () => {
+    idx = 0; tally = {}; history = [];
+    document.getElementById('crumb').textContent = 'The Values Lab';
+    updateProgress();
+    show('screen-title');
+  });
+
+  updateProgress();
+</script>
+</body>
+</html>
